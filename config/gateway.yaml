@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------------------
+# LLM Gateway configuration
+#
+# Teams authenticate with a bearer token. Every team gets its own token bucket
+# (rpm + burst) and a monthly spend ceiling in USD.
+#
+# Routes are logical model names. Each route is an ordered fallback chain: if
+# the first target returns 429/5xx or times out, the next one is tried.
+#
+# The keys below are demo keys. Rotate them (or load them from your secret
+# store) before this is exposed to anything real.
+# ---------------------------------------------------------------------------
+
+providers:
+  openai:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+
+pricing: # USD per 1M tokens
+  gpt-4o:
+    input: 2.50
+    output: 10.00
+  gpt-4o-mini:
+    input: 0.15
+    output: 0.60
+
+routes:
+  smart: # best model first, cheaper model as the safety net
+    - provider: openai
+      model: gpt-4o
+      timeout_s: 30
+    - provider: openai
+      model: gpt-4o-mini
+      timeout_s: 20
+
+  fast:
+    - provider: openai
+      model: gpt-4o-mini
+      timeout_s: 20
+
+teams:
+  - name: team-alpha
+    api_keys:
+      - sk-gw-alpha-demo-key
+    monthly_budget_usd: 25.00
+    rate_limit:
+      rpm: 60
+      burst: 20
+
+  - name: team-beta
+    api_keys:
+      - sk-gw-beta-demo-key
+    monthly_budget_usd: 3.00
+    rate_limit:
+      rpm: 10
+      burst: 5
